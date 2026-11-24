@@ -4,7 +4,6 @@
 package cca
 
 import (
-	"errors"
 	"fmt"
 	"regexp"
 
@@ -21,7 +20,6 @@ const (
 	CCASoftwareComponentMkey          = "cca.software-component"
 	CCAPlatformConfigMkey             = "cca.platform-config"
 	CCAPlatformManufacturingConfigKey = "cca.platform-manufacturing-config"
-	CCAMaxTBBRoTPKKeys                = 48 // In CCA Max key supported is 48
 )
 
 func init() {
@@ -99,7 +97,7 @@ func validateCCAPlatformReferenceValue(refVal *comid.ValueTriple) error {
 
 		case CCAPlatformConfigMkey:
 			// Validate platform configuration
-			if err := validateCCAPlatformConfig(measurement); err != nil {
+			if err := arm.ValidateArmPlatformConfig(measurement); err != nil {
 				return fmt.Errorf("measurement at index %d: %w", j, err)
 			}
 			platformConfigCount++
@@ -110,7 +108,7 @@ func validateCCAPlatformReferenceValue(refVal *comid.ValueTriple) error {
 
 		case CCAPlatformManufacturingConfigKey:
 			// Validate platform manufacturing configuration
-			if err := validateCCAPlatformManufacturingConfig(measurement); err != nil {
+			if err := arm.ValidateArmPlatformManufacturingConfig(measurement); err != nil {
 				return fmt.Errorf("measurement at index %d: %w", j, err)
 			}
 			platformManufacturingConfigCount++
@@ -123,7 +121,7 @@ func validateCCAPlatformReferenceValue(refVal *comid.ValueTriple) error {
 
 			// Check for TBB ROTPK in the MKey
 			if rotpkRegexp.MatchString(mkeyVal) {
-				if err := validateCCATBBRoTPK(measurement.Val.CryptoKeys); err != nil {
+				if err := arm.ValidatePlatformTBBRoTPK(measurement.Val.CryptoKeys); err != nil {
 					return fmt.Errorf("measurement at index %d: %w", j, err)
 				} else {
 					continue
@@ -144,88 +142,6 @@ func validateCCAPlatformReferenceValue(refVal *comid.ValueTriple) error {
 	if platformConfigCount > 1 {
 		return fmt.Errorf("only one platform-config measurement allowed per triple, found %d",
 			platformConfigCount)
-	}
-
-	return nil
-}
-
-// validateCCAPlatformConfig validates a CCA Platform configuration measurement
-func validateCCAPlatformConfig(measurement *comid.Measurement) error {
-	// raw-value (key 4), with typechoice masked-raw-value is mandatory
-	if err := validateCCARawValue(measurement.Val.RawValue); err != nil {
-		return fmt.Errorf("cca.platform-config raw value error: %w", err)
-	}
-
-	return nil
-}
-
-// validateCCAPlatformManufacturingConfig validates a CCA Platform manufacturing configuration measurement
-func validateCCAPlatformManufacturingConfig(measurement *comid.Measurement) error {
-	// raw-value (key 4), with typechoice masked-raw-value is mandatory
-	if err := validateCCARawValue(measurement.Val.RawValue); err != nil {
-		return fmt.Errorf("cca.platform-manufacturing-config raw value error: %w", err)
-	}
-	return nil
-}
-
-func validateCCATBBRoTPK(keys *comid.CryptoKeys) error {
-
-	if keys == nil {
-		return fmt.Errorf("missing crypto keys for TBB RoTPK reference value")
-	}
-
-	if len(*keys) == 0 {
-		return errors.New("no keys present")
-	}
-
-	// In CCA Implementation, for a particular type of array, the maximum number
-	//  of array entries SHALL be 8,
-	// while the maximum entries in a single array SHALL be 6.
-	// So we can have at most 48 Key Entries
-	if len(*keys) > CCAMaxTBBRoTPKKeys {
-		return fmt.Errorf("invalid number of keys in measurement maps: %d", len(*keys))
-	}
-
-	for i, key := range *keys {
-		if err := key.Valid(); err != nil {
-			return fmt.Errorf("invalid key at index %d: %w", i, err)
-		}
-
-		if key.Type() != comid.BytesType {
-			return fmt.Errorf("must be of type 'bytes' %d:, %s", i, key.Type())
-		}
-
-		b := key.Value.Bytes()
-
-		// Key Digest is always CCA Hash value that must be 32, 48, or 64 bytes (SHA-256, SHA-384, SHA-512)
-		if err := arm.ValidateHashDigestSize(b); err != nil {
-			return fmt.Errorf("invalid key size at index %d: %w", i, err)
-		}
-
-	}
-	return nil
-}
-
-// validateCCARawValue is a common function applicable to validation of CCA Platform Configuration raw-value
-// as well as CCA Platform Manufacturing Configuration raw-value
-func validateCCARawValue(rv *comid.RawValue) error {
-	if rv == nil {
-		return fmt.Errorf("raw-value is mandatory")
-	}
-
-	if rv.Type() != comid.MaskedType {
-		return fmt.Errorf("raw-value must be of type masked")
-	}
-
-	if len(rv.Bytes()) == 0 {
-		return fmt.Errorf("raw-value cannot be empty")
-	}
-
-	if len(rv.Mask()) == 0 {
-		return fmt.Errorf("raw-value mask cannot be empty")
-	}
-	if len(rv.Bytes()) != len(rv.Mask()) {
-		return fmt.Errorf("length of raw-value bytes: %d, not equal to length of raw-value mask: %d", len(rv.Bytes()), len(rv.Mask()))
 	}
 
 	return nil
