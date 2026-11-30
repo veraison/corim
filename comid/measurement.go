@@ -374,6 +374,7 @@ type Mval struct {
 	CryptoKeys         *CryptoKeys         `cbor:"13,keyasint,omitempty" json:"cryptokeys,omitempty"`
 	IntegrityRegisters *IntegrityRegisters `cbor:"14,keyasint,omitempty" json:"integrity-registers,omitempty"`
 	IntRange           *RawInt             `cbor:"15,keyasint,omitempty" json:"int-range,omitempty"`
+	Number             *int64              `cbor:"17,keyasint,omitempty" json:"integer,omitempty"`
 	Extensions
 }
 
@@ -463,6 +464,7 @@ func (o Mval) Valid() error {
 		o.CryptoKeys == nil &&
 		o.IntegrityRegisters == nil &&
 		o.IntRange == nil &&
+		o.Number == nil &&
 		o.IsEmpty() {
 
 		return fmt.Errorf("no measurement value set")
