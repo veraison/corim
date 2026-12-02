@@ -4,9 +4,14 @@
 package arm
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/veraison/corim/comid"
+)
+
+const (
+	PlatformMaxTBBRoTPKKeys = 48 // In CCA Max key supported is 48
 )
 
 // validateSignerID validates the cryptokeys field (signer-id)
@@ -109,8 +114,90 @@ func ValidatePlatformSoftwareComponent(measurement *comid.Measurement) error {
 	// version (key 0) is optional - if present, version-scheme MUST NOT be present
 	if measurement.Val.Ver != nil {
 		if measurement.Val.Ver.Scheme != nil {
-			return fmt.Errorf("version-scheme field MUST NOT be present in cca.software-component")
+			return fmt.Errorf("version-scheme field MUST NOT be present in %s", measurement.Key.Value)
 		}
+	}
+	return nil
+}
+
+// ValidateArmPlatformConfig validates a CCA and Arm NW Platform configuration measurement
+func ValidateArmPlatformConfig(measurement *comid.Measurement) error {
+	// raw-value (key 4), with typechoice masked-raw-value is mandatory
+	if err := validatePlatformRawValue(measurement.Val.RawValue); err != nil {
+		return fmt.Errorf("cca.platform-config raw value error: %w", err)
+	}
+
+	return nil
+}
+
+// ValidateArmPlatformManufacturingConfig validates a CCA and Arm NW Platform manufacturing configuration measurement
+func ValidateArmPlatformManufacturingConfig(measurement *comid.Measurement) error {
+	// raw-value (key 4), with typechoice masked-raw-value is mandatory
+	if err := validatePlatformRawValue(measurement.Val.RawValue); err != nil {
+		return fmt.Errorf("cca.platform-manufacturing-config raw value error: %w", err)
+	}
+	return nil
+}
+
+// validatePlatformRawValue is a common function applicable to validation of CCA and Arm Normal World Platform Configuration raw-value
+// as well as CCA and Arm Normal World Platform Manufacturing Configuration raw-value
+func validatePlatformRawValue(rv *comid.RawValue) error {
+	if rv == nil {
+		return fmt.Errorf("raw-value is mandatory")
+	}
+
+	if rv.Type() != comid.MaskedType {
+		return fmt.Errorf("raw-value must be of type masked")
+	}
+
+	if len(rv.Bytes()) == 0 {
+		return fmt.Errorf("raw-value cannot be empty")
+	}
+
+	if len(rv.Mask()) == 0 {
+		return fmt.Errorf("raw-value mask cannot be empty")
+	}
+	if len(rv.Bytes()) != len(rv.Mask()) {
+		return fmt.Errorf("length of raw-value bytes: %d, not equal to length of raw-value mask: %d", len(rv.Bytes()), len(rv.Mask()))
+	}
+
+	return nil
+}
+
+func ValidatePlatformTBBRoTPK(keys *comid.CryptoKeys) error {
+
+	if keys == nil {
+		return fmt.Errorf("missing crypto keys for TBB RoTPK reference value")
+	}
+
+	if len(*keys) == 0 {
+		return errors.New("no keys present")
+	}
+
+	// In Armplatform Implementation, for a particular type of array, the maximum number
+	//  of array entries SHALL be 8,
+	// while the maximum entries in a single array SHALL be 6.
+	// So we can have at most 48 Key Entries
+	if len(*keys) > PlatformMaxTBBRoTPKKeys {
+		return fmt.Errorf("invalid number of keys in measurement maps: %d", len(*keys))
+	}
+
+	for i, key := range *keys {
+		if err := key.Valid(); err != nil {
+			return fmt.Errorf("invalid key at index %d: %w", i, err)
+		}
+
+		if key.Type() != comid.BytesType {
+			return fmt.Errorf("must be of type 'bytes' %d:, %s", i, key.Type())
+		}
+
+		b := key.Value.Bytes()
+
+		// Key Digest is always Platform Hash value that must be 32, 48, or 64 bytes (SHA-256, SHA-384, SHA-512)
+		if err := ValidateHashDigestSize(b); err != nil {
+			return fmt.Errorf("invalid key size at index %d: %w", i, err)
+		}
+
 	}
 	return nil
 }
