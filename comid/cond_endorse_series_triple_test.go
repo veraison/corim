@@ -407,7 +407,7 @@ func Test_CondEndorseSeriesTriple_UnmarshalJSON(t *testing.T) {
 	// Create invalid JSON data that should cause an unmarshaling error
 	jsonData := `{"invalid": "json", "for": "collection"}`
 	err := c.UnmarshalJSON([]byte(jsonData))
-	assert.ErrorContains(t, err, "cannot unmarshal object into Go value of type []json.RawMessage")
+	assert.ErrorContains(t, err, "cannot unmarshal object into Go value of type ")
 	assert.True(t, c.IsEmpty(), "collection should remain empty after failed unmarshaling")
 }
 

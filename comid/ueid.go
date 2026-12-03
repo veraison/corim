@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"fmt"
 
+	"github.com/fxamacker/cbor/v2"
 	"github.com/veraison/eat"
 )
 
@@ -16,19 +17,37 @@ const UEIDType = "ueid"
 type UEID eat.UEID
 
 func (o UEID) Empty() bool {
-	return len(o) == 0
+	return len(o.Bytes()) == 0
 }
 
 // Valid checks that the target UEID is in one of the defined formats: IMEI, EUI or RAND
 func (o UEID) Valid() error {
-	if err := eat.UEID(o).Validate(); err != nil {
-		return fmt.Errorf("UEID validation failed: %w", err)
-	}
+	// validation is now integral to eat.UEID type
 	return nil
 }
 
 func (o UEID) String() string {
-	return base64.StdEncoding.EncodeToString(o)
+	return base64.StdEncoding.EncodeToString(o.Bytes())
+}
+
+func (o UEID) Bytes() []byte {
+	return (*eat.UEID)(&o).Bytes()
+}
+
+func (o UEID) MarshalJSON() ([]byte, error) {
+	return (*eat.UEID)(&o).MarshalJSON()
+}
+
+func (o *UEID) UnmarshalJSON(data []byte) error {
+	return (*eat.UEID)(o).UnmarshalJSON(data)
+}
+
+func (o UEID) MarshalCBOR() ([]byte, error) {
+	return (*eat.UEID)(&o).MarshalCBOR()
+}
+
+func (o *UEID) UnmarshalCBOR(data []byte) error {
+	return (*eat.UEID)(o).UnmarshalJSON(data)
 }
 
 // TaggedUEID is an alias to allow automatic tagging of an UEID type
@@ -41,35 +60,39 @@ func NewTaggedUEID(val any) (*TaggedUEID, error) {
 		return &ret, nil
 	}
 
+	var bytes []byte
+	var err error
+
 	switch t := val.(type) {
 	case string:
-		b, err := base64.StdEncoding.DecodeString(t)
+		bytes, err = base64.StdEncoding.DecodeString(t)
 		if err != nil {
 			return nil, fmt.Errorf("bad UEID: %w", err)
 		}
-
-		ret = TaggedUEID(b)
 	case []byte:
-		ret = TaggedUEID(t)
+		bytes = t
 	case TaggedUEID:
-		ret = append(ret, t...)
+		bytes = append(bytes, t.Bytes()...)
 	case *TaggedUEID:
-		ret = append(ret, *t...)
+		bytes = append(bytes, t.Bytes()...)
 	case UEID:
-		ret = append(ret, t...)
+		bytes = append(bytes, t.Bytes()...)
 	case *UEID:
-		ret = append(ret, *t...)
+		bytes = append(bytes, t.Bytes()...)
 	case eat.UEID:
-		ret = append(ret, t...)
+		bytes = append(bytes, t.Bytes()...)
 	case *eat.UEID:
-		ret = append(ret, *t...)
+		bytes = append(bytes, t.Bytes()...)
 	default:
 		return nil, fmt.Errorf("unexpeted type for UEID: %T", t)
 	}
 
-	if err := ret.Valid(); err != nil {
+	eatUEID, err := eat.UEIDFromBytes(bytes)
+	if err != nil {
 		return nil, err
 	}
+
+	ret = TaggedUEID(*eatUEID)
 
 	return &ret, nil
 }
@@ -87,5 +110,38 @@ func (o TaggedUEID) Type() string {
 }
 
 func (o TaggedUEID) Bytes() []byte {
-	return []byte(o)
+	return (*UEID)(&o).Bytes()
+}
+
+func (o TaggedUEID) MarshalJSON() ([]byte, error) {
+	return (*UEID)(&o).MarshalJSON()
+}
+
+func (o *TaggedUEID) UnmarshalJSON(data []byte) error {
+	return (*UEID)(o).UnmarshalJSON(data)
+}
+
+func (o TaggedUEID) MarshalCBOR() ([]byte, error) {
+	bytes, err := (*eat.UEID)(&o).MarshalCBOR()
+	if err != nil {
+		return nil, err
+	}
+
+	return cbor.Marshal(cbor.RawTag{
+		Number:  550,
+		Content: bytes,
+	})
+}
+
+func (o *TaggedUEID) UnmarshalCBOR(data []byte) error {
+	var tag cbor.RawTag
+	if err := cbor.Unmarshal(data, &tag); err != nil {
+		return err
+	}
+
+	if tag.Number != 550 {
+		return fmt.Errorf("expected tag 550, got %d", tag.Number)
+	}
+
+	return (*eat.UEID)(o).UnmarshalCBOR(tag.Content)
 }

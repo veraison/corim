@@ -27,7 +27,7 @@ func Test_NewTaggedUEID(t *testing.T) {
 	} {
 		ret, err := NewTaggedUEID(v)
 		require.NoError(t, err)
-		assert.Equal(t, []byte(TestUEID), ret.Bytes())
+		assert.Equal(t, TestUEID.Bytes(), ret.Bytes())
 	}
 }
 

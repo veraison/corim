@@ -764,9 +764,6 @@ func (o *Measurement) SetSerialNumber(sn string) *Measurement {
 // of the target measurement
 func (o *Measurement) SetUEID(ueid eat.UEID) *Measurement {
 	if o != nil {
-		if ueid.Validate() != nil {
-			return nil
-		}
 		o.Val.UEID = &ueid
 	}
 	return o

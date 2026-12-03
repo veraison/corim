@@ -9,8 +9,11 @@ import (
 	"fmt"
 
 	"github.com/veraison/corim/comid"
+	"github.com/veraison/eat"
 	"github.com/veraison/swid"
 )
+
+type EatCWTClaims []eat.ClaimsSet
 
 type ConciseTaStore struct {
 	Language     *string            `cbor:"0,keyasint,omitempty" json:"language,omitempty"`
@@ -62,14 +65,14 @@ func (o *ConciseTaStore) AddPurpose(purpose string) *ConciseTaStore {
 	return o
 }
 
-func (o *ConciseTaStore) AddPermClaims(permclaim *EatCWTClaim) *ConciseTaStore {
+func (o *ConciseTaStore) AddPermClaims(permclaim *eat.ClaimsSet) *ConciseTaStore {
 	if o != nil {
 		o.PermClaims = append(o.PermClaims, *permclaim)
 	}
 	return o
 }
 
-func (o *ConciseTaStore) AddExclClaims(exclclaim *EatCWTClaim) *ConciseTaStore {
+func (o *ConciseTaStore) AddExclClaims(exclclaim *eat.ClaimsSet) *ConciseTaStore {
 	if o != nil {
 		o.ExclClaims = append(o.ExclClaims, *exclclaim)
 	}
