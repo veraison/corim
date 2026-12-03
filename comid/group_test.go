@@ -180,16 +180,16 @@ func TestGroup_UnmarshalJSON_Bytes_NOK(t *testing.T) {
 		{
 			Name:  "invalid value",
 			Input: `{ "type": "bytes", "value": "/0" }`,
-			Err:   "cannot unmarshal class id: illegal base64 data at input byte 0",
+			Err:   "cannot unmarshal group: illegal base64 data at input byte 0",
 		},
 		{
 			Name:  "invalid input",
 			Input: `{ "type": "bytes", "value": 10 }`,
-			Err:   "cannot unmarshal class id: json: cannot unmarshal number into Go value of type comid.TaggedBytes",
+			Err:   "cannot unmarshal group: json: cannot unmarshal number into Go value of type comid.TaggedBytes",
 		},
 	} {
 		t.Run(tv.Name, func(t *testing.T) {
-			var actual ClassID
+			var actual Group
 			err := actual.UnmarshalJSON([]byte(tv.Input))
 			assert.EqualError(t, err, tv.Err)
 		})

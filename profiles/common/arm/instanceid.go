@@ -29,7 +29,7 @@ func NewInstancePlatformInstanceID(val []byte) (*comid.Instance, error) {
 		return nil, err
 	}
 
-	return comid.NewUEIDInstance(comid.UEID(val))
+	return comid.NewUEIDInstance(val)
 }
 
 // ValidatePlatformInstanceID validates that the given bytes represent a valid Platform Instance ID.

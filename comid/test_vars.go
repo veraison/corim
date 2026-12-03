@@ -30,7 +30,7 @@ var (
 	TestIPaddr            = net.ParseIP("2001:db8::68")
 	TestBytes             = []byte{0x89, 0x99, 0x78, 0x65, 0x56}
 	TestUEIDString        = "02deadbeefdead"
-	TestUEID              = eat.UEID(MustHexDecode(nil, TestUEIDString))
+	TestUEID              = *eat.MustUEIDFromBytes(MustHexDecode(nil, TestUEIDString))
 	TestSignerID          = MustHexDecode(nil, "acbb11c7e4da217205523ce4ce1a245ae1a239ae3c6bfd9e7871f7e5d8bae86b")
 	TestTagID             = "urn:example:veraison"
 	TestMKey       uint64 = 700
