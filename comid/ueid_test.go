@@ -23,17 +23,18 @@ func Test_NewTaggedUEID(t *testing.T) {
 		tagged,
 		&tagged,
 		bytes,
-		base64.StdEncoding.EncodeToString(bytes),
+		base64.RawURLEncoding.EncodeToString(bytes),
 	} {
 		ret, err := NewTaggedUEID(v)
 		require.NoError(t, err)
-		assert.Equal(t, []byte(TestUEID), ret.Bytes())
+		assert.Equal(t, TestUEID.Bytes(), ret.Bytes())
 	}
 }
 
 func TestUEID_Empty(t *testing.T) {
 	var empty UEID
 	assert.True(t, empty.Empty())
+	assert.ErrorContains(t, empty.Valid(), "uninitialized UEID")
 
 	nonEmpty := UEID(TestUEID)
 	assert.False(t, nonEmpty.Empty())

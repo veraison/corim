@@ -130,9 +130,6 @@ func (o Instance) MarshalJSON() ([]byte, error) {
 // SetUEID sets the identity of the target instance to the supplied UEID
 func (o *Instance) SetUEID(val eat.UEID) *Instance {
 	if o != nil {
-		if val.Validate() != nil {
-			return nil
-		}
 		o.Value = TaggedUEID(val)
 	}
 	return o
