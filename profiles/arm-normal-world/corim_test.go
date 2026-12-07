@@ -1,7 +1,7 @@
 // Copyright 2026 Contributors to the Veraison project.
 // SPDX-License-Identifier: Apache-2.0
 
-package psa
+package arm_normal_world
 
 import (
 	"os"
@@ -38,19 +38,19 @@ func loadTestcase(t *testing.T, filename string) []byte {
 	return data
 }
 
-// getComidFromCorim extracts and decodes the first CoMID from a CoRIM
-// using the PSA profile extensions
-func getComidFromCorim(t *testing.T, corimData []byte) *comid.Comid {
+// getComidFromCorimWithProfile extracts and decodes the first CoMID from a CoRIM
+// using the specified profile extensions
+func getComidFromCorimWithProfile(t *testing.T, corimData []byte, profileURI string) *comid.Comid {
 	// First, parse the CoRIM to extract the tags
 	var c corim.UnsignedCorim
 	err := c.FromCBOR(corimData)
 	require.NoError(t, err, "failed to parse CoRIM")
 	require.Greater(t, len(c.Tags), 0, "CoRIM must have at least one tag")
 
-	// Get a CoMID with PSA profile extensions registered
-	profileID := corim.MustNewURIProfile(ProfileURI)
+	// Get a CoMID with the specified profile extensions registered
+	profileID := corim.MustNewURIProfile(profileURI)
 	manifest, found := corim.GetProfileManifest(profileID)
-	require.True(t, found, "PSA profile should be registered")
+	require.True(t, found, "profile %s should be registered", profileURI)
 
 	// Create a Comid with extensions
 	m := manifest.GetComid()
@@ -63,53 +63,58 @@ func getComidFromCorim(t *testing.T, corimData []byte) *comid.Comid {
 	return m
 }
 
-// TestCoRIMIntegration_ValidPSA tests that a valid PSA CoRIM:
+// TestCoRIMIntegration_ValidNWPlatform tests that a valid NW Platform CoRIM:
 // - Parses successfully
-// - The PSA profile is recognized and loaded
-// - CoMID validation passes with PSA constraints
-func TestCoRIMIntegration_ValidPSA(t *testing.T) {
-	data := loadTestcase(t, "psa-valid.cbor")
+// - The NW Platform profile is recognized and loaded
+// - CoMID validation passes with NW Platform constraints
+func TestCoRIMIntegration_ValidNWPlatform(t *testing.T) {
+	data := loadTestcase(t, "nw-platform-valid.cbor")
 
-	// Extract and decode CoMID with PSA extensions
-	m := getComidFromCorim(t, data)
+	// Extract and decode CoMID with NW Platform extensions
+	m := getComidFromCorimWithProfile(t, data, PlatformProfileURI)
 
-	// Validate the CoMID (should pass all PSA constraints)
+	// Validate the CoMID (should pass all NW Platform constraints)
 	err := m.Valid()
-	assert.NoError(t, err, "valid PSA CoMID should pass validation")
+	assert.NoError(t, err, "valid NW Platform CoMID should pass validation")
 }
 
 // TestCoRIMIntegration_InvalidImplementationID tests that a CoRIM with invalid
-// Implementation ID (wrong length) is rejected by PSA profile validation.
-// The CoRIM structure itself is valid, but fails PSA profile constraints.
+// Implementation ID (wrong length) is rejected by NW Platform profile validation.
+// The CoRIM structure itself is valid, but fails NW Platform profile constraints.
 func TestCoRIMIntegration_InvalidImplementationID(t *testing.T) {
-	data := loadTestcase(t, "psa-invalid-impl-id.cbor")
+	data := loadTestcase(t, "nw-platform-invalid-impl-id.cbor")
 
-	// Extract and decode CoMID with PSA extensions
-	m := getComidFromCorim(t, data)
+	// Extract and decode CoMID with NW Platform extensions
+	m := getComidFromCorimWithProfile(t, data, PlatformProfileURI)
 
 	// Validation should FAIL due to invalid Implementation ID
 	err := m.Valid()
+	assert.Error(t, err)
 	assert.ErrorContains(t, err, "implementation-id must be exactly 32 bytes")
 }
 
-// TestCoRIMIntegration_InvalidAttestVerifKey tests that a CoRIM with invalid
-// AttestVerifKeys (multiple keys instead of one) is rejected by PSA profile validation.
-// The CoRIM structure itself is valid, but fails PSA profile constraints.
-func TestCoRIMIntegration_InvalidAttestVerifKey(t *testing.T) {
-	data := loadTestcase(t, "psa-invalid-attest-key.cbor")
+// TestCoRIMIntegration_InvalidDigests tests that a CoRIM with invalid
+// digests (wrong size) is rejected by NW Platform profile validation.
+func TestCoRIMIntegration_InvalidDigests(t *testing.T) {
+	data := loadTestcase(t, "nw-platform-invalid-digests.cbor")
 
-	// Extract and decode CoMID with PSA extensions
-	m := getComidFromCorim(t, data)
+	// Extract and decode CoMID with NW Platform extensions
+	m := getComidFromCorimWithProfile(t, data, PlatformProfileURI)
 
-	// Validation should FAIL due to multiple attestation keys
+	// Validation should FAIL due to invalid digest size
 	err := m.Valid()
-	assert.ErrorContains(t, err, "verification-keys must contain exactly one entry")
+	assert.Error(t, err)
+	// The error could come from either base validation or NW profile validation
+	assert.True(t,
+		strings.Contains(err.Error(), "length mismatch") ||
+			strings.Contains(err.Error(), "must be 32, 48, or 64 bytes"),
+		"error should mention digest size validation failure")
 }
 
 // TestCoRIMIntegration_NoProfile tests that a CoRIM without a profile:
 // - Parses successfully
-// - Validation passes without PSA extensions (base validation only)
-// This serves as a control case - the same CoMID that fails with PSA profile
+// - Validation passes without NW Platform extensions (base validation only)
+// This serves as a control case - the same CoMID that fails with NW Platform profile
 // should pass without it.
 func TestCoRIMIntegration_NoProfile(t *testing.T) {
 	data := loadTestcase(t, "no-profile.cbor")
@@ -122,13 +127,13 @@ func TestCoRIMIntegration_NoProfile(t *testing.T) {
 	// Verify no profile is set
 	assert.Nil(t, c.Profile, "profile should not be present")
 
-	// Decode CoMID WITHOUT PSA extensions (plain CoMID)
+	// Decode CoMID WITHOUT NW Platform extensions (plain CoMID)
 	require.Greater(t, len(c.Tags), 0, "CoRIM must have at least one tag")
 	m := comid.NewComid()
 	err = m.FromCBOR(c.Tags[0].Content)
 	require.NoError(t, err, "failed to decode CoMID")
 
-	// Validation should pass (no PSA profile constraints applied)
+	// Validation should pass (no NW Platform profile constraints applied)
 	err = m.Valid()
 	assert.NoError(t, err, "profile-less CoMID should pass base validation")
 }
