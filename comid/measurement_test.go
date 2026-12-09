@@ -634,3 +634,24 @@ MCowBQYDK2VwAyEAGb9ECWmEzf6FQbrBZ9w7lshQhqowtrbLDFw4rXAxZuE=
 	require.Len(t, *m2.Val.CryptoKeys, 1)
 	assert.Equal(t, pkText, (*m2.Val.CryptoKeys)[0].String())
 }
+
+func TestMeasurement_setters(t *testing.T) {
+	boolVal := true
+	integerMatcher := NewIntegerMatcher(IntegerFromInt(1))
+	textMatcher := NewTextMatcher("foo")
+	bytesMatcher := NewBytesMatcher([]byte("foo"))
+	floatMatcher := NewFloatMatcher(1.0)
+
+	m := MustNewUUIDMeasurement(TestUUID).
+		SetBool(boolVal).
+		SetInteger(integerMatcher).
+		SetText(textMatcher).
+		SetBytes(bytesMatcher).
+		SetFloat(floatMatcher)
+
+	assert.Equal(t, boolVal, *m.Val.Bool)
+	assert.Equal(t, integerMatcher, m.Val.Integer)
+	assert.Equal(t, textMatcher, m.Val.Text)
+	assert.Equal(t, bytesMatcher, m.Val.Bytes)
+	assert.Equal(t, floatMatcher, m.Val.Float)
+}

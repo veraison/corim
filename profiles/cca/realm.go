@@ -9,6 +9,7 @@ import (
 	"github.com/veraison/corim/comid"
 	"github.com/veraison/corim/corim"
 	"github.com/veraison/corim/extensions"
+	"github.com/veraison/corim/profiles/common/arm"
 )
 
 const RealmProfileURI = "tag:arm.com,2025:cca_realm#1.0.0"
@@ -149,7 +150,7 @@ func validateCCARealmRIM(env *comid.Environment) error {
 	rimBytes := classID.Bytes()
 
 	// RIM should be a valid hash digest (32, 48, or 64 bytes for SHA-256, SHA-384, SHA-512)
-	if err := ValidateHashDigestSize(rimBytes); err != nil {
+	if err := arm.ValidateHashDigestSize(rimBytes); err != nil {
 		return fmt.Errorf("RIM must be 32, 48, or 64 bytes")
 	}
 
@@ -179,7 +180,7 @@ func validateCCARealmMeasurement(measurement *comid.Measurement) error {
 	digest := (*digests)[0]
 
 	// Hash value must be 32, 48, or 64 bytes (SHA-256, SHA-384, SHA-512)
-	if err := ValidateHashDigestSize(digest.Value); err != nil {
+	if err := arm.ValidateHashDigestSize(digest.Value); err != nil {
 		return fmt.Errorf("hash value must be 32, 48, or 64 bytes")
 	}
 
@@ -200,12 +201,20 @@ func validateCCARealmPersonalizationValue(measurement *comid.Measurement) error 
 // validateCCARealmMECPolicy validates MEC Policy (Memory Encryption Context Policy)
 // MEC Policy value must be 0 (shared policy) or 1 (private policy)
 func validateCCARealmMECPolicy(measurement *comid.Measurement) error {
-	if measurement.Val.Number == nil {
+
+	matcher := measurement.Val.Integer
+
+	if matcher == nil || matcher.Variant() == nil {
 		return fmt.Errorf("integer value is mandatory for cca.mec-policy")
 	}
+	if matcher.Type() != comid.MatcherTypeUnit {
+		return fmt.Errorf("cca.mec-policy must use a single integer")
+	}
 
-	policy := *measurement.Val.Number
-	if policy != 0 && policy != 1 {
+	matchesZero := matcher.MatchesValue(comid.IntegerFromInt(0))
+	matchesOne := matcher.MatchesValue(comid.IntegerFromInt(1))
+
+	if !matchesZero && !matchesOne {
 		return fmt.Errorf("cca.mec-policy must be 0 (shared) or 1 (private)")
 	}
 

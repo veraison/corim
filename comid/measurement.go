@@ -374,7 +374,11 @@ type Mval struct {
 	CryptoKeys         *CryptoKeys         `cbor:"13,keyasint,omitempty" json:"cryptokeys,omitempty"`
 	IntegrityRegisters *IntegrityRegisters `cbor:"14,keyasint,omitempty" json:"integrity-registers,omitempty"`
 	IntRange           *RawInt             `cbor:"15,keyasint,omitempty" json:"int-range,omitempty"`
-	Number             *int64              `cbor:"17,keyasint,omitempty" json:"integer,omitempty"`
+	Bool               *bool               `cbor:"16,keyasint,omitempty" json:"bool,omitempty"`
+	Integer            *IntegerMatcher     `cbor:"17,keyasint,omitempty" json:"integer,omitempty"`
+	Text               *TextMatcher        `cbor:"18,keyasint,omitempty" json:"text,omitempty"`
+	Bytes              *BytesMatcher       `cbor:"19,keyasint,omitempty" json:"bytes,omitempty"`
+	Float              *FloatMatcher       `cbor:"20,keyasint,omitempty" json:"float,omitempty"`
 	Extensions
 }
 
@@ -464,7 +468,11 @@ func (o Mval) Valid() error {
 		o.CryptoKeys == nil &&
 		o.IntegrityRegisters == nil &&
 		o.IntRange == nil &&
-		o.Number == nil &&
+		o.Bool == nil &&
+		o.Integer == nil &&
+		o.Text == nil &&
+		o.Bytes == nil &&
+		o.Float == nil &&
 		o.IsEmpty() {
 
 		return fmt.Errorf("no measurement value set")
@@ -781,6 +789,51 @@ func (o *Measurement) SetUUID(u UUID) *Measurement {
 func (o *Measurement) SetName(name string) *Measurement {
 	if o != nil {
 		o.Val.Name = &name
+	}
+	return o
+}
+
+// SetBool sets the supplied bool value in the measurement-values-map of the
+// target measurement
+func (o *Measurement) SetBool(value bool) *Measurement {
+	if o != nil {
+		o.Val.Bool = &value
+	}
+	return o
+}
+
+// SetInteger sets the supplied IntegerMatcher in the measurement-values-map of the
+// target measurement
+func (o *Measurement) SetInteger(value *IntegerMatcher) *Measurement {
+	if o != nil {
+		o.Val.Integer = value
+	}
+	return o
+}
+
+// SetFloat sets the supplied FloatMatcher in the measurement-values-map of the
+// target measurement
+func (o *Measurement) SetFloat(value *FloatMatcher) *Measurement {
+	if o != nil {
+		o.Val.Float = value
+	}
+	return o
+}
+
+// SetText sets the supplied TextMatcher in the measurement-values-map of the
+// target measurement
+func (o *Measurement) SetText(value *TextMatcher) *Measurement {
+	if o != nil {
+		o.Val.Text = value
+	}
+	return o
+}
+
+// SetBytes sets the supplied BytesMatcher in the measurement-values-map of the
+// target measurement
+func (o *Measurement) SetBytes(value *BytesMatcher) *Measurement {
+	if o != nil {
+		o.Val.Bytes = value
 	}
 	return o
 }
