@@ -3,7 +3,10 @@
 
 package testhelpers
 
-import "github.com/veraison/corim/comid"
+import (
+	"github.com/veraison/corim/comid"
+	"github.com/veraison/eat"
+)
 
 // newPlatformEnvironmentWithImplID creates a valid Platform Environment with 32-byte Implementation ID
 // and valid 33-byte UEID Instance ID (RAND type)
@@ -42,7 +45,7 @@ func MustNewPlatformInstanceID() *comid.Instance {
 	for i := 1; i < 33; i++ {
 		ueidBytes[i] = byte(i - 1)
 	}
-	inst, err := comid.NewUEIDInstance(comid.UEID(ueidBytes))
+	inst, err := comid.NewUEIDInstance(comid.UEID(*eat.MustUEIDFromBytes(ueidBytes)))
 	if err != nil {
 		panic(err)
 	}
@@ -63,7 +66,10 @@ func MustNewPlatformInstanceIDWithLength(length int, typePrefix byte) *comid.Ins
 	}
 	// Directly set the tagged value to bypass EAT validation
 	// This allows us to test with intentionally invalid UEIDs
-	tagged := comid.TaggedUEID(ueidBytes)
+	tagged, err := comid.NewTaggedUEID(ueidBytes)
+	if err != nil {
+		panic(err)
+	}
 	return &comid.Instance{Value: tagged}
 }
 

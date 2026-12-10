@@ -238,7 +238,7 @@ func TestEnvironment_FromCBOR_instance_only(t *testing.T) {
 	assert.Nil(t, err)
 	assert.Nil(t, actual.Class)
 	assert.NotNil(t, actual.Instance)
-	assert.Equal(t, []byte(TestUEID), actual.Instance.Bytes())
+	assert.Equal(t, TestUEID.Bytes(), actual.Instance.Bytes())
 	assert.Nil(t, actual.Group)
 }
 
@@ -267,7 +267,7 @@ func TestEnvironment_FromCBOR_class_and_instance(t *testing.T) {
 	assert.NotNil(t, actual.Class)
 	assert.Equal(t, TestUUIDString, actual.Class.ClassID.String())
 	assert.NotNil(t, actual.Instance)
-	assert.Equal(t, []byte(TestUEID), actual.Instance.Bytes())
+	assert.Equal(t, TestUEID.Bytes(), actual.Instance.Bytes())
 	assert.Nil(t, actual.Group)
 }
 
@@ -296,7 +296,7 @@ func TestEnvironment_FromCBOR_instance_and_group(t *testing.T) {
 	assert.Nil(t, err)
 	assert.Nil(t, actual.Class)
 	assert.NotNil(t, actual.Instance)
-	assert.Equal(t, []byte(TestUEID), actual.Instance.Bytes())
+	assert.Equal(t, TestUEID.Bytes(), actual.Instance.Bytes())
 	assert.NotNil(t, actual.Group)
 	assert.Equal(t, TestUUIDString, actual.Group.String())
 }
@@ -312,7 +312,7 @@ func TestEnvironment_FromCBOR_class_and_instance_and_group(t *testing.T) {
 	assert.NotNil(t, actual.Class)
 	assert.Equal(t, TestUUIDString, actual.Class.ClassID.String())
 	assert.NotNil(t, actual.Instance)
-	assert.Equal(t, []byte(TestUEID), actual.Instance.Bytes())
+	assert.Equal(t, TestUEID.Bytes(), actual.Instance.Bytes())
 	assert.NotNil(t, actual.Group)
 	assert.Equal(t, TestUUIDString, actual.Group.String())
 }

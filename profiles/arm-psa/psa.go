@@ -1,7 +1,7 @@
 // Copyright 2026 Contributors to the Veraison project.
 // SPDX-License-Identifier: Apache-2.0
 
-package psa
+package arm_psa
 
 import (
 	"fmt"

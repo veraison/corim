@@ -96,14 +96,6 @@ func (o Coserv) ToCBOR() ([]byte, error) { // nolint:gocritic
 		return nil, fmt.Errorf("validating Coserv: %w", err)
 	}
 
-	opts := cbor.CoreDetEncOptions()
-	opts.Time = cbor.TimeRFC3339
-	opts.TimeTag = 1
-	em, err := opts.EncMode()
-	if err != nil {
-		return nil, fmt.Errorf("CBOR encoding setup failed: %w", err)
-	}
-
 	data, err := em.Marshal(o)
 	if err != nil {
 		return nil, fmt.Errorf("encoding Coserv to CBOR: %w", err)
@@ -115,7 +107,7 @@ func (o Coserv) ToCBOR() ([]byte, error) { // nolint:gocritic
 // FromCBOR deserializes from CBOR into the target Coserv
 // An error is returned if either decoding or validation of the CoSERV payload fails
 func (o *Coserv) FromCBOR(data []byte) error {
-	if err := cbor.Unmarshal(data, o); err != nil {
+	if err := dm.Unmarshal(data, o); err != nil {
 		return fmt.Errorf("decoding CoSERV from CBOR: %w", err)
 	}
 

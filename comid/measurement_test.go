@@ -11,7 +11,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/veraison/eat"
 	"github.com/veraison/swid"
 )
 
@@ -66,18 +65,6 @@ func TestMeasurement_NewUUIDMeasurement_bad_digest(t *testing.T) {
 
 	assert.NotNil(t, tv.AddDigest(Sha256, []byte{0xff}))
 	assert.ErrorContains(t, tv.Valid(), "digest at index 0")
-}
-
-func TestMeasurement_NewUUIDMeasurement_bad_ueid(t *testing.T) {
-	tv, err := NewUUIDMeasurement(TestUUID)
-	require.NoError(t, err)
-
-	badUEID := eat.UEID{
-		0xFF, // Invalid
-		0xde, 0xad, 0xbe, 0xef, 0xde, 0xad, 0xbe, 0xef,
-	}
-
-	assert.Nil(t, tv.SetUEID(badUEID))
 }
 
 func TestMeasurement_NewUUIDMeasurement_bad_uuid(t *testing.T) {
