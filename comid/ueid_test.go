@@ -10,6 +10,19 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestUEID_constructors(t *testing.T) {
+	bytes := MustHexDecode(t, TestUEIDString)
+	ueid := MustUEIDFromBytes(bytes)
+	assert.Equal(t, bytes, ueid.Bytes())
+
+	ueid, err := UEIDFromBytes(bytes)
+	assert.NoError(t, err)
+	assert.Equal(t, bytes, ueid.Bytes())
+
+	_, err = UEIDFromBytes([]byte{0xde, 0xad, 0xbe, 0xef})
+	assert.ErrorContains(t, err, "invalid UEID type 222")
+}
+
 func Test_NewTaggedUEID(t *testing.T) {
 	ueid := UEID(TestUEID)
 	tagged := TaggedUEID(TestUEID)
