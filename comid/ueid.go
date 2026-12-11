@@ -17,6 +17,24 @@ const UEIDType = "ueid"
 // UEID is an Unique Entity Identifier
 type UEID eat.UEID
 
+// MustUEIDFromBytes returns a pointer to a new UEID constructed using the provided
+// value. It panics if the provided value does not represent a valid UEID.
+func MustUEIDFromBytes(value []byte) *UEID {
+	return (*UEID)(eat.MustUEIDFromBytes(value))
+}
+
+// UEIDFromBytes returns a pointer to a new UEID constructed using the provided
+// value. An error is returned if the provided value does not represent a valid
+// UEID.
+func UEIDFromBytes(value []byte) (*UEID, error) {
+	ret, err := eat.UEIDFromBytes(value)
+	if err != nil {
+		return nil, err
+	}
+
+	return (*UEID)(ret), nil
+}
+
 func (o UEID) Empty() bool {
 	return len(o.Bytes()) == 0
 }
