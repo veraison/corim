@@ -23,6 +23,12 @@ func TestUEID_constructors(t *testing.T) {
 	assert.ErrorContains(t, err, "invalid UEID type 222")
 }
 
+func TestUEID_String(t *testing.T) {
+	bytes := MustHexDecode(t, TestUEIDString)
+	ueid := MustUEIDFromBytes(bytes)
+	assert.Equal(t, base64.RawURLEncoding.EncodeToString(bytes), ueid.String())
+}
+
 func Test_NewTaggedUEID(t *testing.T) {
 	ueid := UEID(TestUEID)
 	tagged := TaggedUEID(TestUEID)
