@@ -49,8 +49,7 @@ func (o UEID) Valid() error {
 }
 
 func (o UEID) String() string {
-	ret, _ := o.MarshalJSON()
-	return string(ret)
+	return base64.RawURLEncoding.EncodeToString(o.Bytes())
 }
 
 func (o UEID) Bytes() []byte {
