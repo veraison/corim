@@ -22,6 +22,7 @@ const (
 	CCARealmExtendedMeasurement1Mkey = "cca.rem1"
 	CCARealmExtendedMeasurement2Mkey = "cca.rem2"
 	CCARealmExtendedMeasurement3Mkey = "cca.rem3"
+	CCARealmMECPolicyMkey            = "cca.mec-policy"
 )
 
 func init() {
@@ -105,8 +106,14 @@ func validateCCARealmReferenceValue(refVal *comid.ValueTriple) error {
 				return fmt.Errorf("RPV measurement at index %d: %w", j, err)
 			}
 
+		case CCARealmMECPolicyMkey:
+			// Validate MEC policy (optional integer measurement)
+			if err := validateCCARealmMECPolicy(measurement); err != nil {
+				return fmt.Errorf("MEC policy measurement at index %d: %w", j, err)
+			}
+
 		default:
-			return fmt.Errorf("measurement at index %d: invalid mkey %q, expected 'cca.rim', 'cca.rem0'-'cca.rem3', or 'cca.rpv'",
+			return fmt.Errorf("measurement at index %d: invalid mkey %q, expected 'cca.rim', 'cca.rem0'-'cca.rem3', 'cca.rpv', or 'cca.mec-policy'",
 				j, mkeyVal)
 		}
 	}
@@ -186,6 +193,29 @@ func validateCCARealmPersonalizationValue(measurement *comid.Measurement) error 
 	// RPV must have a raw-value (key 4)
 	if measurement.Val.RawValue == nil {
 		return fmt.Errorf("raw-value is mandatory for cca.rpv")
+	}
+
+	return nil
+}
+
+// validateCCARealmMECPolicy validates MEC Policy (Memory Encryption Context Policy)
+// MEC Policy value must be 0 (shared policy) or 1 (private policy)
+func validateCCARealmMECPolicy(measurement *comid.Measurement) error {
+
+	matcher := measurement.Val.Integer
+
+	if matcher == nil || matcher.Variant() == nil {
+		return fmt.Errorf("integer value is mandatory for cca.mec-policy")
+	}
+	if matcher.Type() != comid.MatcherTypeUnit {
+		return fmt.Errorf("cca.mec-policy must use a single integer")
+	}
+
+	matchesZero := matcher.MatchesValue(comid.IntegerFromInt(0))
+	matchesOne := matcher.MatchesValue(comid.IntegerFromInt(1))
+
+	if !matchesZero && !matchesOne {
+		return fmt.Errorf("cca.mec-policy must be 0 (shared) or 1 (private)")
 	}
 
 	return nil
