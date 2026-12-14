@@ -286,6 +286,61 @@ func TestValidateCCARealmPersonalizationValue_AllCases(t *testing.T) {
 	}
 }
 
+// Test MEC policy validation
+func TestValidateCCARealmMECPolicy_Values(t *testing.T) {
+	testCases := []int64{0, 1, -1, 2}
+
+	for i := 0; i < len(testCases); i++ {
+		policy := testCases[i]
+
+		measurement := &comid.Measurement{}
+		value := comid.IntegerFromInt64(policy)
+		measurement.Val.Integer = comid.NewIntegerMatcher((value))
+
+		err := validateCCARealmMECPolicy(measurement)
+		if policy != 0 && policy != 1 {
+			assert.EqualError(t, err, "cca.mec-policy must be 0 (shared) or 1 (private)")
+		} else {
+			assert.NoError(t, err)
+		}
+	}
+}
+
+func TestValidateCCARealmMECPolicy_MissingNumber(t *testing.T) {
+	measurement := &comid.Measurement{}
+	err := validateCCARealmMECPolicy(measurement)
+	assert.EqualError(t, err, "integer value is mandatory for cca.mec-policy")
+}
+
+func TestValidateCCARealmMECPolicy_EmptyMatcher(t *testing.T) {
+	measurement := &comid.Measurement{}
+	measurement.Val.Integer = &comid.IntegerMatcher{}
+	err := validateCCARealmMECPolicy(measurement)
+	assert.EqualError(t, err, "integer value is mandatory for cca.mec-policy")
+}
+
+func TestValidateCCARealmMECPolicy_Set(t *testing.T) {
+	measurement := &comid.Measurement{}
+	measurement.Val.Integer = comid.NewIntegerMatcher(
+		comid.IntegerFromInt(0),
+		comid.IntegerFromInt(1),
+	)
+	err := validateCCARealmMECPolicy(measurement)
+	assert.EqualError(t, err, "cca.mec-policy must use a single integer")
+}
+
+func TestValidateCCARealmMECPolicy_Range(t *testing.T) {
+	measurement := &comid.Measurement{}
+	var err error
+	measurement.Val.Integer, err = comid.NewIntegerRange(
+		comid.IntegerFromInt(0),
+		comid.IntegerFromInt(1),
+	)
+	require.NoError(t, err)
+	err = validateCCARealmMECPolicy(measurement)
+	assert.EqualError(t, err, "cca.mec-policy must use a single integer")
+}
+
 // Test complete realm reference value validation
 func TestValidateCCARealmReferenceValue_AllCases(t *testing.T) {
 	testCases := []struct {
