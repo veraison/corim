@@ -12,7 +12,7 @@ import (
 	"github.com/veraison/corim/profiles/common/arm"
 )
 
-const RealmProfileURI = "tag:arm.com,2025:cca_realm#1.0.0"
+const RealmProfileURI = "tag:arm.com,2025:endorsements/cca_realm#1.0.0"
 
 // CCA Realm measurement key constants
 const (
