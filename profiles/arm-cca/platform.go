@@ -13,7 +13,7 @@ import (
 	"github.com/veraison/corim/profiles/common/arm"
 )
 
-const PlatformProfileURI = "tag:arm.com,2025:cca_platform#1.0.0"
+const PlatformProfileURI = "tag:arm.com,2025:endorsements/cca_platform#1.0.0"
 
 // CCA Platform measurement key constants
 const (
